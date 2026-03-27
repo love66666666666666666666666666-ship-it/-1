@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>스마트 경비 시스템</title>
+
+<style>
+body {
+  margin:0;
+  font-family:sans-serif;
+  background:#111;
+  color:white;
+  text-align:center;
+}
+.container {
+  margin-top:100px;
+}
+h1 {
+  font-size:40px;
+}
+.card {
+  background:#222;
+  padding:30px;
+  border-radius:20px;
+  display:inline-block;
+  box-shadow:0 0 20px rgba(0,0,0,0.5);
+}
+input {
+  font-size:18px;
+  padding:10px;
+  margin-top:10px;
+  border-radius:10px;
+  border:none;
+}
+button {
+  margin-top:15px;
+  font-size:18px;
+  padding:10px 20px;
+  border:none;
+  border-radius:10px;
+  background:#00c853;
+  color:white;
+}
+#log {
+  margin-top:30px;
+  font-size:14px;
+  max-height:150px;
+  overflow:auto;
+}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+  <div class="card">
+    <h1 id="status">🔒 시스템 대기</h1>
+    <p id="message">보안을 확인하세요</p>
+
+    <input type="password" id="pw" placeholder="비밀번호 입력">
+    <br>
+    <button onclick="checkPassword()">확인</button>
+
+    <div id="log"></div>
+  </div>
+</div>
+
+<script>
+let password = "1234";
+let failCount = 0;
+
+// 🔊 음성
+function speak(text) {
+  let msg = new SpeechSynthesisUtterance(text);
+  msg.lang = "ko-KR";
+  speechSynthesis.speak(msg);
+}
+
+// 🚨 경보
+function alarm() {
+  let audio = new Audio("https://www.soundjay.com/misc/sounds/alarm-clock-01.mp3");
+  audio.loop = true;
+  audio.play();
+
+  let i = 0;
+  setInterval(()=>{
+    document.body.style.background = (i%2===0)?"red":"black";
+    i++;
+  },200);
+
+  speak("경고 침입자 발생");
+  saveLog("🚨 침입자 감지");
+}
+
+// 📊 로그 저장
+function saveLog(text) {
+  let logs = JSON.parse(localStorage.getItem("logs") || "[]");
+  logs.push(new Date().toLocaleString() + " - " + text);
+  localStorage.setItem("logs", JSON.stringify(logs));
+  showLog();
+}
+
+// 로그 표시
+function showLog() {
+  let logs = JSON.parse(localStorage.getItem("logs") || "[]");
+  document.getElementById("log").innerHTML = logs.join("<br>");
+}
+
+// 🔍 침입자 QR
+let url = new URL(location.href);
+if (url.searchParams.get("hack") === "1") {
+  document.getElementById("status").innerText = "🚨 침입자 감지!";
+  document.getElementById("message").innerText = "경보 작동중";
+  alarm();
+}
+
+// 🔑 비밀번호 확인
+function checkPassword() {
+  let input = document.getElementById("pw").value;
+
+  if (failCount >= 3) {
+    document.getElementById("status").innerText = "🔒 잠금됨";
+    return;
+  }
+
+  if (input === password) {
+    failCount = 0;
+
+    let state = localStorage.getItem("security") || "off";
+
+    if (state === "off") {
+      document.getElementById("status").innerText = "🟢 경비 해제";
+      document.getElementById("message").innerText = "안녕하세요";
+      speak("경비 해제되었습니다");
+      localStorage.setItem("security", "on");
+      saveLog("경비 해제");
+    } else {
+      document.getElementById("status").innerText = "🔴 경비 중";
+      document.getElementById("message").innerText = "안녕히 가세요";
+      speak("경비 중입니다");
+      localStorage.setItem("security", "off");
+      saveLog("경비 설정");
+    }
+
+  } else {
+    failCount++;
+    document.getElementById("status").innerText = "❌ 비밀번호 오류";
+    document.getElementById("message").innerText = failCount + " / 3";
+
+    if (failCount >= 3) {
+      alarm();
+    }
+  }
+}
+
+showLog();
+</script>
+
+</body>
+</html>
